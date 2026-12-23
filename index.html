@@ -1,1 +1,210 @@
 
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Race Stefora</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Race Stefora">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<!-- GLAVNI MENI -->
+<section id="scr-menu" class="screen active">
+  <div class="panel menu">
+    <h1 class="logo"><span>RACE</span><b>STEFORA</b></h1>
+    <p class="tagline">Brat i sestra. Jedna staza. Puni gas.</p>
+    <button class="btn primary" data-go="play">▶ PLAY</button>
+    <button class="btn" data-go="hang">🎉 Druženje</button>
+    <button class="btn" data-go="look">👕 Izgled</button>
+    <div class="grid2">
+      <button class="btn" data-go="drivers">Izbor vozača</button>
+      <button class="btn" data-go="cars">Izbor automobila</button>
+      <button class="btn" data-go="garage">Garaža</button>
+      <button class="btn" data-go="records">Rekordi</button>
+    </div>
+    <button class="btn" data-go="settings">Podešavanja</button>
+    <div class="wallet">Novčići: <b class="coinCount">0</b></div>
+  </div>
+</section>
+
+<!-- IZBOR TRKE -->
+<section id="scr-play" class="screen">
+  <div class="panel">
+    <h2>Nova trka</h2>
+    <h3>Staza</h3>
+    <div id="trackList" class="choices"></div>
+    <h3>Mod</h3>
+    <div id="modeList" class="choices"></div>
+    <button class="btn primary" id="startBtn">KRENI!</button>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- VOZAČI -->
+<section id="scr-drivers" class="screen">
+  <div class="panel">
+    <h2>Izbor vozača</h2>
+    <p class="hint">Drugi lik se vozi kao suvozač.</p>
+    <div id="driverList" class="drivers"></div>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- AUTOMOBILI -->
+<section id="scr-cars" class="screen">
+  <div class="panel">
+    <h2>Izbor automobila</h2>
+    <div class="wallet">Novčići: <b class="coinCount">0</b></div>
+    <div class="carNav">
+      <button class="btn small" id="prevCar" aria-label="Prethodni">‹</button>
+      <h3 id="carName"></h3>
+      <button class="btn small" id="nextCar" aria-label="Sledeći">›</button>
+    </div>
+    <div id="carStats"></div>
+    <button class="btn primary" id="carAction"></button>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- GARAŽA -->
+<section id="scr-garage" class="screen">
+  <div class="panel">
+    <h2>Garaža</h2>
+    <div class="wallet">Novčići: <b class="coinCount">0</b></div>
+    <h3 id="garageCar"></h3>
+    <h3>Boja</h3>
+    <div id="colorList" class="colors"></div>
+    <h3>Nadogradnje</h3>
+    <div id="upgradeList"></div>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- PODEŠAVANJA -->
+<section id="scr-settings" class="screen">
+  <div class="panel">
+    <h2>Podešavanja</h2>
+    <label class="row">Zvučni efekti <input type="checkbox" id="setSfx"></label>
+    <label class="row">Muzika <input type="checkbox" id="setMusic"></label>
+    <label class="row">Jačina zvuka <input type="range" id="setVolume" min="0" max="100"></label>
+    <label class="row">Grafika
+      <select id="setQuality">
+        <option value="low">Niska (brže)</option>
+        <option value="mid">Srednja</option>
+        <option value="high">Visoka</option>
+      </select>
+    </label>
+    <label class="row">Osetljivost volana <input type="range" id="setSens" min="60" max="150"></label>
+    <label class="row">Automatski gas <input type="checkbox" id="setAuto"></label>
+    <button class="btn danger" id="resetBtn">Obriši sav napredak</button>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- REKORDI -->
+<section id="scr-records" class="screen">
+  <div class="panel">
+    <h2>Rekordi</h2>
+    <div id="recordList"></div>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- DRUŽENJE -->
+<section id="scr-hang" class="screen">
+  <div class="panel">
+    <h2>Druženje</h2>
+    <h3>Ko radi?</h3>
+    <div id="whoList" class="choices"></div>
+    <h3>Šta radimo?</h3>
+    <div id="actList" class="choices"></div>
+    <button class="btn ghost" data-go="menu">Nazad</button>
+  </div>
+</section>
+
+<!-- IZGLED -->
+<section id="scr-look" class="screen">
+  <div class="panel">
+    <h2>Izgled</h2>
+    <div id="lookWhoList" class="choices"></div>
+    <div id="lookParts"></div>
+    <button class="btn ghost" data-go="menu">Gotovo</button>
+  </div>
+</section>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hudTop">
+    <div class="chip"><small>BODOVI</small><b id="hScore">0</b></div>
+    <div class="chip"><small>NOVČIĆI</small><b id="hCoins">0</b></div>
+    <div class="chip"><small id="hPosLabel">MESTO</small><b id="hPos">6/6</b></div>
+    <button class="btn small" id="pauseBtn" aria-label="Pauza">❚❚</button>
+  </div>
+  <div class="bars">
+    <label>AUTO <i><u id="hHealth"></u></i></label>
+    <label>NITRO <i><u id="hNitro"></u></i></label>
+    <div id="hProgWrap"><label>CILJ <i><u id="hProg"></u></i></label></div>
+    <div id="hPower"></div>
+  </div>
+  <div class="driverBubble"><img id="hFace" alt=""><span id="hSay"></span></div>
+  <div class="speed"><b id="hSpeed">0</b><small>km/h</small></div>
+  <div id="bigText"></div>
+  <div id="touch">
+    <div class="tgroup">
+      <button data-key="left" aria-label="Levo">◀</button>
+      <button data-key="right" aria-label="Desno">▶</button>
+    </div>
+    <div class="tgroup pedals">
+      <button data-key="jump">SKOK</button>
+      <button data-key="horn">TRUBA</button>
+      <button data-key="nitro" class="tn">NITRO</button>
+      <button data-key="hand" class="th">RUČNA</button>
+      <button data-key="brake" class="tb">KOČNICA</button>
+      <button data-key="gas" class="tg">GAS</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUZA -->
+<div id="pause" class="overlay hidden">
+  <div class="panel">
+    <h2>Pauza</h2>
+    <button class="btn primary" id="resumeBtn">Nastavi</button>
+    <button class="btn" id="restartBtn">Ponovo</button>
+    <button class="btn ghost" id="quitBtn">Glavni meni</button>
+  </div>
+</div>
+
+<!-- KRAJ -->
+<div id="end" class="overlay hidden">
+  <div class="panel">
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <div id="endStats"></div>
+    <button class="btn primary" id="againBtn">Vozi ponovo</button>
+    <button class="btn ghost" id="menuBtn">Glavni meni</button>
+  </div>
+</div>
+
+<div id="flash"></div>
+<div id="enter" class="cover hidden">
+  <h1 class="logo"><span>RACE</span><b>STEFORA</b></h1>
+  <button class="btn primary" id="enterBtn">DODIRNI ZA IGRU</button>
+</div>
+<div id="rotate" class="cover">
+  <div class="phone">📱</div>
+  <h2>Okreni telefon vodoravno</h2>
+  <p>Ako se slika ne okreće, uključi automatsko okretanje ekrana.</p>
+</div>
+<div id="error" class="hidden">Igrica nije mogla da se pokrene. Proveri internet vezu (za Three.js) i da li browser podržava WebGL.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
