@@ -754,7 +754,11 @@ function animateHang(dt) {
     u.arms.forEach((a, j) => a.rotation.set(0, 0, (j ? 1 : -1) * .14));
     if (!active) return;
     const beat = Math.sin(t * 7 + i);
-    if (act === 'wave' || act === 'horn') u.arms[i].rotation.z = side * (2.4 + beat * .3);
+    if (act === 'wave' || act === 'horn') {
+      u.arms[i].rotation.z = side * (2.4 + beat * .3);
+      u.arms[i].rotation.x = Math.sin(t * 7 + i) * .25;
+      u.head.rotation.y = Math.sin(t * 2 + i) * .12;
+    }
     else if (act === 'dance') {
       c.rotation.y += Math.sin(t * 3.5 + i * 3) * .7; c.position.y += Math.abs(beat) * .18;
       u.arms.forEach((a, j) => { a.rotation.z = (j ? 1 : -1) * (1.7 + Math.sin(t * 7 + j * 3) * .9); });
@@ -767,8 +771,11 @@ function animateHang(dt) {
     } else if (act === 'five') {
       const k = Math.min(1, t / 1.2) * (1 - clamp((t - 2.2) / .8, 0, 1));
       c.position.x = side * (2 - 1.35 * k); c.rotation.y = -side * (.25 + 1.1 * k);
-      // ruka bliža sestri/bratu ide gore
-      u.arms[i ? 0 : 1].rotation.x = -2.3 * k;
+      // Obe unutrašnje ruke podižu se ka sredini da se jasno vidi petica.
+      const innerArm = u.arms[i ? 0 : 1];
+      innerArm.rotation.z = -side * (1.9 * k);
+      innerArm.rotation.x = -1.15 * k;
+      u.head.rotation.y = -side * .3 * k;
     } else if (act === 'walk') {
       const a = t * .8 + i * .55;
       c.position.set(Math.sin(a) * 3.2, .2 + Math.abs(Math.sin(t * 7)) * .05, .4 + Math.cos(a) * 2.6);
@@ -936,7 +943,7 @@ function startRace() {
       const m = makeCar(pick(['gt', 'coupe', 'suv']), COLORS[(i * 3 + 2) % COLORS.length], [], false);
       scene.add(m);
       m.position.set(x, 0, -d);
-      R.rivals.push({ m, x, lane: x, d, v: v * (.92 + CARS[save.car].top / 2400), speed: 0 });
+      R.rivals.push({ m, x, lane: x, d, progress: d, v: v * (.92 + CARS[save.car].top / 2400), speed: 0 });
     });
   }
   state = 'count';
@@ -1064,13 +1071,12 @@ function land() {
   while (R.things.length) removeThing(0);
   R.next = 90;
   R.planetAt = R.mode === 'race' ? Infinity : travelled + 1500;
-  // posle leta smo ispred svih
-  R.rivals.forEach((r, i) => { r.d = -35 - i * 9; r.speed = Math.min(r.v, R.speed * .6); });
-  if (R.mode === 'race') R.goal = Math.max(R.goal, travelled + 500);
+  // Sletanje ne teleportuje protivnike i ne menja veštački plasman.
+  R.rivals.forEach(r => { r.speed = Math.min(r.v, Math.max(r.speed, R.speed * .6)); });
   burst(R.x, .4, 0, 0xd8d8d8, 30, 6); shake = .35;
   sfx(120, .4, 'sine', .4, 50);
-  banner(R.mode === 'race' ? 'PRVI SMO!' : 'SLETELI SMO!', 2.5);
-  say(['Ispred svih smo!', 'Niko nas ne stiže!']);
+  banner('SLETELI SMO!', 2.5);
+  say(['Bezbedno smo sleteli!', 'Nastavljamo trku!']);
 }
 
 /* prepreke, saobraćaj, novčići i pojačanja */
@@ -1276,6 +1282,7 @@ function updateRace(dt) {
   // protivnici
   R.rivals.forEach(r => {
     r.speed = Math.min(r.v, r.speed + 16 * dt);
+    r.progress += r.speed * dt;
     r.d += (r.speed - R.speed) * dt;
     // rival koji mnogo zaostane ostaje u igri i drži tempo
     const abs = travelled + r.d;
@@ -1295,7 +1302,7 @@ function updateRace(dt) {
   });
 
   if (R.sayT > 0 && (R.sayT -= dt) <= 0) $('hSay').textContent = '';
-  const place = 1 + R.rivals.filter(r => r.d > 0).length;
+  const place = 1 + R.rivals.filter(r => r.progress > travelled).length;
   $('hScore').textContent = Math.floor(R.score);
   $('hCoins').textContent = R.coins;
   $('hPos').textContent = R.mode === 'race' ? `${place}/${R.rivals.length + 1}` : R.passed;
@@ -1346,6 +1353,7 @@ const KEYMAP = {
 function releaseKeys() {
   Object.keys(keys).forEach(k => { keys[k] = false; });
   document.querySelectorAll('[data-key]').forEach(b => b.classList.remove('on'));
+  resetJoystick();
 }
 addEventListener('keydown', e => {
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { setPause(state !== 'paused'); return; }
@@ -1362,6 +1370,38 @@ document.querySelectorAll('[data-key]').forEach(b => {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => set(false)));
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
+
+// Roblox-style analogni joystick za skretanje.
+const joy = $('joystick'), joyKnob = $('joyKnob');
+let joyPointer = null;
+function resetJoystick() {
+  joyPointer = null;
+  keys.left = false; keys.right = false;
+  if (joyKnob) joyKnob.style.transform = 'translate(0px,0px)';
+}
+function moveJoystick(e) {
+  if (!joy || joyPointer !== e.pointerId) return;
+  const base = joy.querySelector('.joy-base');
+  const rect = base.getBoundingClientRect();
+  const max = rect.width * .29;
+  const dx = clamp(e.clientX - (rect.left + rect.width / 2), -max, max);
+  const dy = clamp(e.clientY - (rect.top + rect.height / 2), -max, max);
+  joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  keys.left = dx < -max * .13;
+  keys.right = dx > max * .13;
+}
+if (joy) {
+  joy.addEventListener('pointerdown', e => {
+    if (joyPointer !== null) return;
+    e.preventDefault();
+    joyPointer = e.pointerId;
+    try { joy.setPointerCapture(e.pointerId); } catch (_) {}
+    moveJoystick(e);
+  });
+  joy.addEventListener('pointermove', moveJoystick);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n => joy.addEventListener(n, resetJoystick));
+  joy.addEventListener('contextmenu', e => e.preventDefault());
+}
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
 addEventListener('blur', () => { releaseKeys(); setPause(true); });
